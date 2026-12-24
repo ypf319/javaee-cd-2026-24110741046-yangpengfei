@@ -41,8 +41,9 @@ public class PaperController {
     }
 
     @GetMapping("/{id}")
-    public Result<PaperDetailVO> detail(@PathVariable Integer id) {
-        return Result.ok(paperService.detail(id, true));
+    public Result<PaperDetailVO> detail(@PathVariable Integer id,
+                                        @SessionAttribute("loginUser") LoginUserVO user) {
+        return Result.ok(paperService.detail(id, true, user.getId()));
     }
 
     @PostMapping("/manual")

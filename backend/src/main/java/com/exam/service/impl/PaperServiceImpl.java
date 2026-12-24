@@ -45,11 +45,8 @@ public class PaperServiceImpl implements PaperService {
     }
 
     @Override
-    public PaperDetailVO detail(Integer paperId, boolean withAnswer) {
-        Paper paper = paperMapper.selectById(paperId);
-        if (paper == null) {
-            throw new BusinessException("试卷不存在");
-        }
+    public PaperDetailVO detail(Integer paperId, boolean withAnswer, Integer teacherId) {
+        Paper paper = getOwnedPaper(paperId, teacherId);
         List<PaperQuestionVO> questions = paperQuestionMapper.selectQuestionVOByPaperId(paperId);
         if (!withAnswer) {
             questions.forEach(item -> item.setAnswer(null));
@@ -80,7 +77,7 @@ public class PaperServiceImpl implements PaperService {
                 dto.getDuration(), dto.getStartTime(), dto.getEndTime(), teacherId);
         paperMapper.insert(paper);
         savePaperQuestions(paper.getId(), questions);
-        return detail(paper.getId(), true);
+        return detail(paper.getId(), true, teacherId);
     }
 
     @Override
@@ -106,7 +103,7 @@ public class PaperServiceImpl implements PaperService {
                 dto.getDuration(), dto.getStartTime(), dto.getEndTime(), teacherId);
         paperMapper.insert(paper);
         savePaperQuestions(paper.getId(), questions);
-        return detail(paper.getId(), true);
+        return detail(paper.getId(), true, teacherId);
     }
 
     @Override

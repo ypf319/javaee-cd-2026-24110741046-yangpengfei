@@ -38,8 +38,9 @@ public class RecordController {
     @RequireRole(2)
     public Result<PageInfo<RecordVO>> page(@RequestParam Integer paperId,
                                            @RequestParam(defaultValue = "1") Integer pageNum,
-                                           @RequestParam(defaultValue = "10") Integer pageSize) {
-        return Result.ok(recordService.paperRecords(paperId, pageNum, pageSize));
+                                           @RequestParam(defaultValue = "10") Integer pageSize,
+                                           @SessionAttribute("loginUser") LoginUserVO user) {
+        return Result.ok(recordService.paperRecords(paperId, user.getId(), pageNum, pageSize));
     }
 
     @GetMapping("/statistics")
