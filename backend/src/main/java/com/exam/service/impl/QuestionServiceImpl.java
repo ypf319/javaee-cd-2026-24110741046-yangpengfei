@@ -6,6 +6,7 @@ import com.exam.mapper.CourseMapper;
 import com.exam.mapper.PaperQuestionMapper;
 import com.exam.mapper.QuestionMapper;
 import com.exam.service.QuestionService;
+import com.exam.util.AnswerUtil;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +24,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -144,9 +144,12 @@ public class QuestionServiceImpl implements QuestionService {
             if (!StringUtils.hasText(question.getOptionA()) || !StringUtils.hasText(question.getOptionB())) {
                 throw new BusinessException("选择题至少需要填写 A、B 两个选项");
             }
-            String answer = question.getAnswer().replaceAll("[\\s,，;；、]", "").toUpperCase(Locale.ROOT);
+            String answer = AnswerUtil.normalizeChoice(question.getAnswer());
             if (!answer.matches("[A-D]+")) {
                 throw new BusinessException("选择题答案只能由 A、B、C、D 组成");
+            }
+            if (AnswerUtil.hasDuplicateChoice(answer)) {
+                throw new BusinessException("选择题答案不能包含重复选项");
             }
             if (type == 1 && answer.length() != 1) {
                 throw new BusinessException("单选题答案只能有一个选项");
@@ -202,9 +205,12 @@ public class QuestionServiceImpl implements QuestionService {
             }
             throw new BusinessException("第 " + (rowNum + 1) + " 行判断题答案应为 true/false");
         }
-        String normalized = answer.replaceAll("[\\s,，;；、]", "").toUpperCase(Locale.ROOT);
+        String normalized = AnswerUtil.normalizeChoice(answer);
         if (!normalized.matches("[A-D]+")) {
             throw new BusinessException("第 " + (rowNum + 1) + " 行选择题答案不合法");
+        }
+        if (AnswerUtil.hasDuplicateChoice(normalized)) {
+            throw new BusinessException("第 " + (rowNum + 1) + " 行选择题答案不能包含重复选项");
         }
         return normalized;
     }

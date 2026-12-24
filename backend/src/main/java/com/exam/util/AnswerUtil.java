@@ -1,6 +1,7 @@
 package com.exam.util;
 
 import java.util.Arrays;
+import java.util.Locale;
 
 public final class AnswerUtil {
 
@@ -25,8 +26,27 @@ public final class AnswerUtil {
         if (value.equalsIgnoreCase("false") || value.equals("错误")) {
             return "FALSE";
         }
-        char[] chars = value.toUpperCase().toCharArray();
+        return normalizeChoice(value);
+    }
+
+    public static String normalizeChoice(String answer) {
+        if (answer == null) {
+            return "";
+        }
+        char[] chars = answer.replaceAll("[\\s,，;；、]", "").toUpperCase(Locale.ROOT).toCharArray();
         Arrays.sort(chars);
         return new String(chars);
+    }
+
+    public static boolean hasDuplicateChoice(String normalizedChoice) {
+        if (normalizedChoice == null) {
+            return false;
+        }
+        for (int i = 1; i < normalizedChoice.length(); i++) {
+            if (normalizedChoice.charAt(i) == normalizedChoice.charAt(i - 1)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
