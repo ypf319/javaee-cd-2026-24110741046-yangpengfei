@@ -12,7 +12,7 @@ public interface RecordService {
 
     PageInfo<RecordVO> myRecords(Integer studentId, Integer pageNum, Integer pageSize);
 
-    PageInfo<RecordVO> paperRecords(Integer paperId, Integer pageNum, Integer pageSize);
+    PageInfo<RecordVO> paperRecords(Integer paperId, Integer teacherId, Integer pageNum, Integer pageSize);
 
     RecordVO detail(Integer recordId, Integer userId, Integer role);
 

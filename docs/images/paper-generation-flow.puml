@@ -1,0 +1,68 @@
+@startuml
+title 组卷与发布流程
+
+skinparam defaultFontName "PingFang SC"
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ActivityBackgroundColor #F8FAFC
+skinparam ActivityBorderColor #475569
+skinparam ArrowColor #334155
+
+start
+
+:教师发起组卷\nPOST /api/papers/manual 或 /api/papers/auto;
+
+if (组卷方式) then (手动组卷)
+  :提交课程、试卷名称、时长、可选起止时间、题目 ID 列表;
+  :校验课程存在；若同时填写起止时间，校验 end_time >= start_time;
+  :后端用 LinkedHashSet 对题目 ID 去重;
+  :按 ID 查询题目并核对数量;
+  if (存在不存在的题目?) then (是)
+    :返回业务错误（部分题目不存在）;
+    stop
+  endif
+  :逐题校验 question.course_id 等于所选课程;
+  if (存在跨课程题目?) then (是)
+    :返回业务错误（题目不属于所选课程）;
+    stop
+  endif
+  :汇总题目 score 得到 total_score;
+else (自动组卷)
+  :提交课程、单选题数、多选题数、判断题数、可选难度;
+  :校验课程存在与时间范围合法;
+  :校验各题型数量非负且合计大于 0;
+  :按题型分别 countByCondition(courseId, type, difficulty);
+  if (任一题型可用数量 < 请求数量?) then (是)
+    :返回“XX数量不足，当前可用 N 道，需要 M 道”;
+    stop
+  endif
+  :分别 ORDER BY RAND() LIMIT 抽取题目;
+  :汇总题目 score 得到 total_score;
+endif
+
+:开启事务;
+:写入 paper（status = 0，create_by = 当前教师，total_score 已汇总）;
+:批量写入 paper_question（paper_id, question_id, score）;
+if (写库失败?) then (是)
+  :事务回滚，不产生残缺试卷;
+  stop
+else (否)
+  :提交事务并返回试卷详情（含答案）;
+endif
+
+:教师在试卷列表启用试卷\nPUT /api/papers/{id}/status;
+if (status = 1 且题目数为 0?) then (是)
+  :拒绝启用（试卷中没有题目）;
+  stop
+else (否)
+  :更新状态：0 未发布 / 1 启用 / 2 关闭;
+endif
+
+if (状态为 1 且当前时间在 start_time 与 end_time 之间?) then (是)
+  :学生端 GET /api/exam/available 可见并可开始考试;
+else (否)
+  :学生端不可见，无法开始考试;
+endif
+
+stop
+@enduml

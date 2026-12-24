@@ -45,11 +45,8 @@ public class RecordServiceImpl implements RecordService {
     }
 
     @Override
-    public PageInfo<RecordVO> paperRecords(Integer paperId, Integer pageNum, Integer pageSize) {
-        Paper paper = paperMapper.selectById(paperId);
-        if (paper == null) {
-            throw new BusinessException("试卷不存在");
-        }
+    public PageInfo<RecordVO> paperRecords(Integer paperId, Integer teacherId, Integer pageNum, Integer pageSize) {
+        getOwnedPaper(paperId, teacherId);
         PageHelper.startPage(pageNum, pageSize);
         List<RecordVO> list = examRecordMapper.selectByPaper(paperId);
         return new PageInfo<>(list);

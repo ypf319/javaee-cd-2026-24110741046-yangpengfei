@@ -11,7 +11,7 @@ public interface PaperService {
     PageInfo<Paper> pageByTeacher(Integer teacherId, Integer courseId, Integer status,
                                   String keyword, Integer pageNum, Integer pageSize);
 
-    PaperDetailVO detail(Integer paperId, boolean withAnswer);
+    PaperDetailVO detail(Integer paperId, boolean withAnswer, Integer teacherId);
 
     PaperDetailVO createManual(PaperManualDTO dto, Integer teacherId);
 
