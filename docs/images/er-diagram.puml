@@ -1,0 +1,105 @@
+@startuml
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName "PingFang SC"
+skinparam roundcorner 8
+hide circle
+
+title Online Exam System - ER Diagram (MySQL 8)
+
+entity "user" as user {
+  * id : INT <<PK>>
+  --
+  username : VARCHAR(50) <<UK>>
+  password : VARCHAR(100)
+  real_name : VARCHAR(20)
+  role : TINYINT  // 1 admin, 2 teacher, 3 student
+  status : TINYINT // 0 disabled, 1 active
+  create_time : DATETIME
+}
+
+entity "course" as course {
+  * id : INT <<PK>>
+  --
+  course_name : VARCHAR(100)
+  description : VARCHAR(255)
+  create_time : DATETIME
+}
+
+entity "question" as question {
+  * id : INT <<PK>>
+  --
+  course_id : INT <<IDX>>
+  title : TEXT
+  question_type : TINYINT <<IDX>> // 1 single, 2 multi, 3 judge
+  option_a : VARCHAR(255)
+  option_b : VARCHAR(255)
+  option_c : VARCHAR(255)
+  option_d : VARCHAR(255)
+  answer : VARCHAR(50) // canonical form, CHECK enforced
+  score : INT
+  difficulty : TINYINT // 1 easy, 2 medium, 3 hard
+  create_by : INT
+  create_time : DATETIME
+}
+
+entity "paper" as paper {
+  * id : INT <<PK>>
+  --
+  paper_name : VARCHAR(100)
+  course_id : INT <<IDX>>
+  total_score : INT
+  duration : INT
+  start_time : DATETIME
+  end_time : DATETIME
+  create_by : INT <<IDX>>
+  status : TINYINT // 0 draft, 1 enabled, 2 closed
+  create_time : DATETIME
+}
+
+entity "paper_question" as paper_question {
+  * id : INT <<PK>>
+  --
+  paper_id : INT <<UK>>
+  question_id : INT <<UK>>
+  score : INT
+}
+
+entity "exam_record" as exam_record {
+  * id : INT <<PK>>
+  --
+  paper_id : INT <<UK>>
+  student_id : INT <<UK>>
+  student_answer : TEXT // JSON map: questionId -> answer
+  score : INT
+  submit_time : DATETIME
+  status : TINYINT // 0 in progress, 1 submitted
+}
+
+user ||--o{ question : "create_by"
+user ||--o{ paper : "create_by"
+user ||--o{ exam_record : "student_id"
+course ||--o{ question : "course_id"
+course ||--o{ paper : "course_id"
+paper ||--o{ paper_question : "paper_id"
+question ||--o{ paper_question : "question_id"
+paper ||--o{ exam_record : "paper_id"
+
+note right of question
+  CHECK chk_question_answer:
+  type 1: ^[A-D]$
+  type 2: ^A?B?C?D?$ and len 2..4
+  type 3: true / false
+end note
+
+note bottom of paper_question
+  UNIQUE (paper_id, question_id)
+  No physical FOREIGN KEY (logical relation)
+end note
+
+note bottom of exam_record
+  UNIQUE (paper_id, student_id)
+  No physical FOREIGN KEY (logical relation)
+end note
+
+@enduml

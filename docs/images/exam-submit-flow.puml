@@ -1,0 +1,61 @@
+@startuml
+title 在线考试与交卷判分流程
+
+skinparam defaultFontName "PingFang SC"
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ActivityBackgroundColor #F8FAFC
+skinparam ActivityBorderColor #475569
+skinparam ArrowColor #334155
+
+start
+
+:学生登录（Session 角色 role = 3）;
+:GET /api/exam/available\n查询 status = 1 且当前时间处于考试窗口的试卷;
+:选择试卷，POST /api/exam/{paperId}/start;
+:校验试卷存在、status = 1、当前时间不早于 start_time 且不晚于 end_time;
+
+if (任一校验失败?) then (是)
+  :返回业务错误;
+  stop
+endif
+
+if (该学生已有 status = 1 的考试记录?) then (是)
+  :拒绝重复考试;
+  stop
+else (否)
+  if (不存在该学生该试卷的记录?) then (是)
+    :插入 exam_record（status = 0, score = 0）\n唯一键 uk_paper_student 防止并行重复插入;
+  else (否)
+    :复用未提交的考试记录;
+  endif
+endif
+
+:返回题目（answer 置空）、总分、剩余秒数、recordId、savedAnswer（未提交时为 null）;
+:学生在线作答；前端按剩余秒数倒计时，到时自动调用交卷;
+:POST /api/exam/{paperId}/submit\n请求体：{ recordId, answers: { questionId: answer } };
+
+:按 paper_question 取本次试卷题目与分值;
+:依次校验：试卷存在；record 存在且 paperId 匹配；\nrecord.studentId = 当前学生；record.status = 0；\n当前时间 <= end_time + 10 秒;
+
+if (任一校验失败?) then (是)
+  :返回业务错误，考试记录保持不变;
+  stop
+else (否)
+  :逐题判分：按 question_id 取学生答案;
+  :AnswerUtil.isCorrect(标准答案, 学生答案)\n先去空白/分隔符、转大写、按字符排序后比较;\n多选乱序但选项集合一致仍判对；未作答不得分;
+  :累加 paper_question.score 得到本次得分 total;
+endif
+
+:写回 exam_record：\nstudent_answer = JSON(answers)\nscore = total\nsubmit_time = 当前时间\nstatus = 1;
+:返回总分；学生可查看本人成绩与答卷;
+
+fork
+  :学生：GET /api/records/my / records/{id}（仅本人）;
+fork again
+  :教师：GET /api/records?paperId=...（仅本人试卷）;
+  :教师：GET /api/records/statistics / export（仅本人试卷）;
+end fork
+
+stop
+@enduml
