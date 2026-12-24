@@ -205,3 +205,15 @@ AI 输出未把 `pageNum` 重置为 1。人工审查后补充 `this.pageNum = 1`
 ## 5. 结论
 
 AI 能高效生成重复代码与文档初稿，但权限、判分、事务、数据约束与跨文档一致性必须逐项核对。本记录保留了关键 Prompt、AI 原始输出问题、修正过程与验证结果，便于教师复核。
+
+## 6. 整改提交与跟踪
+
+- 整改分支 `docs/refine`（基于 `main` 的 `e1f0abf`），按主题拆分为：
+  - `f01e726` `fix: 强化答案规范化与数据库约束校验`
+  - `e5668c0` `fix: 补充教师试卷与成绩归属校验`
+  - `4a5dbb0` `docs: 按第1版评语补齐需求规格与业务流程文档`
+  - `d8f9e50` `docs: 更新运行说明、AI记录与验证结果`
+  - 本记录补充提交：`docs: 记录整改提交、Issue 与 PR 链接`
+- GitHub Issue：[#6 第1版评语整改：补齐交付文档、数据库约束与权限/归属校验](https://github.com/ypf319/javaee-cd-2026-24110741046-yangpengfei/issues/6)
+- Pull Request：[#7 第1版评语整改](https://github.com/ypf319/javaee-cd-2026-24110741046-yangpengfei/pull/7)（`docs/refine` → `main`）
+- 合并后需在课档平台对相关档案重新触发“版本更新提醒”，并核对平台读取到的最新 `main` 提交。
