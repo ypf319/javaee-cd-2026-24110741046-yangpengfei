@@ -6,31 +6,43 @@
 
 | 组件 | 版本要求 | 本项目验证版本 |
 | --- | --- | --- |
-| 操作系统 | Windows 10/11、Linux 均可 | Windows 11 |
-| JDK | 17 及以上 | JDK 25.0.1 |
-| Maven | 3.8 及以上 | Maven 3.9.9 |
+| 操作系统 | Windows 10/11、Linux、macOS 均可 | Windows 11；第 1 版整改复验使用 Linux 容器 |
+| JDK | 17 及以上 | 原开发机 JDK 25.0.1；Docker 编译复验 JDK 17 |
+| Maven | 3.8 及以上 | 原开发机 Maven 3.9.9；Docker 复验 Maven 3.9 |
 | Node.js | 18 及以上 | Node.js 24 |
-| MySQL | 8.0 及以上 | MySQL 8.0.24 |
+| MySQL | 8.0.16 及以上（`CHECK` 约束从 8.0.16 起执行） | 原开发机 MySQL 8.0.24；Docker 复验 MySQL 8.0.46 |
 | 浏览器 | Chrome / Edge 等现代浏览器 | Edge |
 
-说明：本项目使用 Spring Boot 3.5.6，内嵌 Tomcat 10.1，因此不需要单独安装 Tomcat。数据库账号默认为 `root/root`，可通过环境变量覆盖。
+最低硬件要求：CPU 双核 2.0 GHz 及以上、内存 4 GB 及以上（推荐 8 GB）、可用磁盘 1 GB 及以上、分辨率 1280×720 及以上。
+
+说明：本项目使用 Spring Boot 3.5.6，内嵌 Tomcat 10.1，因此不需要单独安装 Tomcat。数据库账号默认为 `root/root`，可通过环境变量覆盖。MySQL 低于 8.0.16 时 `CHECK` 约束会被忽略，无法保证 `question.answer` 的规范格式。
 
 ## 2. 获取代码
 
-```powershell
-git clone https://github.com/ypf319/exam-system.git
-cd exam-system
+```bash
+git clone https://github.com/ypf319/javaee-cd-2026-24110741046-yangpengfei.git
+cd javaee-cd-2026-24110741046-yangpengfei
 ```
+
+> 仓库曾用名 `exam-system`，GitHub 会自动跳转到新地址；Issue 与提交历史均已保留。
 
 ## 3. 初始化数据库
 
 确保 MySQL 已启动，然后执行：
 
-```powershell
-mysql -uroot -proot < sql/exam_system.sql
+在仓库根目录执行（Windows PowerShell、macOS、Linux 通用）：
+
+```bash
+mysql -uroot -proot --default-character-set=utf8mb4 -e "source sql/exam_system.sql"
 ```
 
-脚本会创建 `exam_system` 数据库、6 张表，并写入 3 门课程、15 道题和 6 个演示账号。
+Linux / macOS / Git Bash 也可以使用输入重定向：
+
+```bash
+mysql -uroot -proot --default-character-set=utf8mb4 < sql/exam_system.sql
+```
+
+脚本会创建 `exam_system` 数据库、6 张表，并写入 3 门课程、16 道题、1 套启用中的示例试卷（8 道题、总分 40）和 6 个演示账号，可重复执行。
 
 如果本机 MySQL 密码不是 `root`，请先设置环境变量：
 
@@ -53,7 +65,7 @@ mvn clean package -DskipTests
 java -jar target/exam-system-1.0.0.jar
 ```
 
-后端默认监听 `http://localhost:8080`，接口前缀为 `/api`。
+后端默认监听 `http://localhost:8080`，接口前缀为 `/api`。最新编译验证命令：`mvn -B -DskipTests compile`（Maven 3.9 + JDK 17 容器，2026-12-24 通过）。
 
 ## 5. 启动前端
 
@@ -100,9 +112,11 @@ Get-NetTCPConnection -LocalPort 8080 -State Listen
 Stop-Process -Id <PID> -Force
 ```
 
-### 8.2 数据库连接失败
+### 8.2 数据库连接失败或约束报错
 
 检查 MySQL 是否启动、账号密码是否正确、`exam_system` 数据库是否已创建。错误信息一般包含 `Access denied` 或 `Unknown database`。
+
+如果初始化脚本报 `ERROR 3819 Check constraint ... is violated` 或某条 `INSERT` 被 `chk_question_answer` 拒绝，请确认：MySQL 版本不低于 8.0.16；手工写入的答案已规范化（多选按字母升序、无重复、大写，如 `AC`；判断题为小写 `true/false`）。应用层新增/导入题目时已自动规范化，只有直接改库或自定义脚本才会触发该错误。
 
 ### 8.3 登录后立即回到登录页
 
@@ -118,13 +132,22 @@ Stop-Process -Id <PID> -Force
 
 ## 9. 目录说明
 
+```text
+javaee-cd-2026-24110741046-yangpengfei/
+├─ backend/                    Spring Boot 后端
+│  ├─ src/main/java/           控制器、服务、Mapper、拦截器
+│  └─ src/main/resources/      配置与 MyBatis XML
+├─ frontend/                   Vue 2 前端
+├─ sql/exam_system.sql         数据库初始化脚本（含 CHECK 与唯一索引）
+├─ docs/                       需求、数据库、接口、流程、测试、排错文档
+├─ reports/                    八份 Java EE 实验报告
+├─ AI_LOG.md                   AI 辅助开发记录
+├─ start.ps1                   Windows 一键启动
+├─ DEPLOY.md                   部署文档（本文件）
+└─ README.md                   项目说明与快速开始
 ```
-exam-system/
-├─ backend/                 Spring Boot 后端
-│  ├─ src/main/java/        控制器、服务、Mapper、拦截器
-│  └─ src/main/resources/   配置与 MyBatis XML
-├─ frontend/                Vue 2 前端
-├─ sql/exam_system.sql      数据库初始化脚本
-├─ start.ps1                Windows 一键启动
-└─ README.md                项目说明
-```
+
+- 数据库表结构、ER 图与约束说明：[docs/02-数据库设计说明.md](docs/02-数据库设计说明.md)
+- 36 个接口及角色/归属权限矩阵：[docs/03-接口与权限矩阵.md](docs/03-接口与权限矩阵.md)
+- 组卷与考试提交流程图：[docs/04-业务流程说明.md](docs/04-业务流程说明.md)
+- 本轮 SQL 与编译验证记录：[AI_LOG.md](AI_LOG.md) 第 4 节
